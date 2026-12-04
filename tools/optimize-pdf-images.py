@@ -1,17 +1,19 @@
 """Заново сжимает растровые картинки PDF, собранного Typst, без потерь качества.
 
 Typst распаковывает PNG до пикселей и сжимает их заново методом Deflate, но без PNG-предиктора, который есть в самом формате PNG.
-Ghostscript с флагами кафедральной проверки check-gs-pdfs возвращает предиктор, и на фотоподобных PNG выигрывает до четверти размера, после чего проверка падает.
+На фотоподобных картинках это заметно увеличивает размер потока, тогда как сжатие с предиктором выигрывает до четверти объёма.
 Скрипт для каждой такой картинки пробует сжатие с предиктором и без него и оставляет самый компактный вариант.
 Пиксели не меняются, меняется только способ их записи.
 
 Использование: python optimize-pdf-images.py входной.pdf выходной.pdf
 """
 
+from __future__ import annotations
+
 import sys
 import zlib
 
-import pikepdf
+from _pdf import Name, Pdf, Stream
 
 ABS_BYTE = bytes(min(v, 256 - v) for v in range(256))
 """Таблица для `bytes.translate`, которая заменяет каждый байт разности её модулем.
@@ -77,48 +79,74 @@ def png_predict(pixels: bytes, width: int, height: int, bpp: int) -> bytes:
     return bytes(out)
 
 
-def optimize_image(image: pikepdf.Stream) -> None:
+def _is_plain_flate(pdf: Pdf, image: Stream) -> bool:
+    """Проверяет, что картинка сжата одним фильтром `/FlateDecode` без параметров декодирования."""
+    pdf_filter = pdf.resolve(image.info.get("/Filter"))
+    if isinstance(pdf_filter, list):
+        if len(pdf_filter) != 1:
+            return False
+        pdf_filter = pdf.resolve(pdf_filter[0])
+    if pdf_filter != "/FlateDecode":
+        return False
+
+    # По ISO 32000-1 ключ со значением null (или массив [null]) эквивалентен отсутствию параметров.
+    parms = pdf.resolve(image.info.get("/DecodeParms"))
+    if isinstance(parms, list):
+        parms = pdf.resolve(parms[0]) if parms else None
+    return parms is None
+
+
+def optimize_image(pdf: Pdf, image: Stream) -> bool:
     """Заново сжимает одну картинку, если это уменьшает её размер.
 
     Обрабатываются только картинки, сжатые одним Deflate без предиктора, с 8 или 16 битами на компоненту.
     Остальные, в том числе JPEG, остаются как есть.
+    Возвращает `True`, если поток картинки был изменён.
     """
     # Typst пишет PNG с фильтром /FlateDecode и без /DecodeParms, а JPEG - с /DCTDecode, и его нельзя сжать заново без потерь.
-    if image.get("/Filter") != "/FlateDecode" or "/DecodeParms" in image or image.get("/ImageMask"):
-        return
-    bits = int(image.get("/BitsPerComponent") or 0)
+    if not _is_plain_flate(pdf, image) or pdf.resolve(image.info.get("/ImageMask")):
+        return False
+    bits = int(pdf.resolve(image.info.get("/BitsPerComponent")) or 0)
     if bits not in (8, 16):
-        return
+        return False
 
-    width, height = int(image.Width), int(image.Height)
-    pixels = image.read_bytes()
+    width = int(pdf.resolve(image.info["/Width"]))
+    height = int(pdf.resolve(image.info["/Height"]))
+    pixels = pdf.read_stream(image)
     # Число байтов на пиксель выводится из размера данных, так что разбирать цветовое пространство не нужно.
     bpp, rest = divmod(len(pixels), width * height)
     if rest or bpp == 0 or bpp * 8 % bits:
-        return
+        return False
 
     # Сжатые данные картинки в том виде, в каком их записал Typst.
-    original = image.read_raw_bytes()
+    original = image.raw
     # Два варианта новой записи тех же пикселей: просто Deflate на максимальном уровне и Deflate после PNG-фильтров.
     compressed = zlib.compress(pixels, 9)
     compressed_predicted = zlib.compress(png_predict(pixels, width, height, bpp), 9)
     # Сравниваются размеры сжатых данных в байтах: если ни один новый вариант не короче исходного, картинка остаётся как есть.
     if min(len(compressed), len(compressed_predicted)) >= len(original):
-        return
+        return False
 
     if len(compressed_predicted) < len(compressed):
         # Параметры предиктора сообщают программе просмотра, как восстановить пиксели из разностей.
         # Predictor 15 означает PNG-фильтры, свои для каждой строки, номер фильтра записан первым байтом строки.
         # Значения 10-14 означают один фильтр на все строки, а 1 - отсутствие предсказания.
         # Источник: ISO 32000-1:2008, таблица 10 "Predictor values", с. 29.
-        parms = pikepdf.Dictionary(Predictor=15, Colors=bpp * 8 // bits, BitsPerComponent=bits, Columns=width)
-        image.write(compressed_predicted, filter=pikepdf.Name.FlateDecode, decode_parms=parms)
+        parms = {
+            Name("/Predictor"): 15,
+            Name("/Colors"): bpp * 8 // bits,
+            Name("/BitsPerComponent"): bits,
+            Name("/Columns"): width,
+        }
+        image.set_raw(compressed_predicted, pdf_filter=Name("/FlateDecode"), decode_parms=parms)
     else:
-        image.write(compressed, filter=pikepdf.Name.FlateDecode)
+        image.set_raw(compressed, pdf_filter=Name("/FlateDecode"))
 
     # Страховка от ошибки в кодировании: если пиксели после распаковки не совпали, возвращается исходная запись.
-    if image.read_bytes() != pixels:
-        image.write(original, filter=pikepdf.Name.FlateDecode)
+    if pdf.read_stream(image) != pixels:
+        image.set_raw(original, pdf_filter=Name("/FlateDecode"))
+        return False
+    return True
 
 
 def main() -> None:
@@ -126,13 +154,14 @@ def main() -> None:
     if len(sys.argv) != 3:
         sys.exit("Использование: python optimize-pdf-images.py входной.pdf выходной.pdf")
     source, target = sys.argv[1:]
-    with pikepdf.open(source) as pdf:
-        # Картинка хранится в PDF одним объектом, сколько бы страниц на неё ни ссылалось, поэтому перебираются сами объекты.
-        # Маски прозрачности (/SMask) тоже картинки и сжимаются так же.
-        for obj in pdf.objects:
-            if isinstance(obj, pikepdf.Stream) and obj.get("/Subtype") == "/Image":
-                optimize_image(obj)
-        pdf.save(target)
+    pdf = Pdf.open(source)
+    # Картинка хранится в PDF одним объектом, сколько бы страниц на неё ни ссылалось, поэтому перебираются сами объекты.
+    # Маски прозрачности (/SMask) тоже картинки и сжимаются так же.
+    for ref, obj in pdf.iter_objects():
+        if isinstance(obj, Stream) and pdf.resolve(obj.info.get("/Subtype")) == "/Image":
+            if optimize_image(pdf, obj):
+                pdf.mark_modified(ref.num)
+    pdf.save(target)
 
 
 if __name__ == "__main__":
