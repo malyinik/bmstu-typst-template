@@ -4,10 +4,10 @@
 // Город и другой год задаются параметрами: #titlepage.create(city: "Москва", year: 2026)[...].
 #titlepage.create[
   #titlepage.header(
-    faculty: "Информатика и системы управления",
-    faculty_code: "ИУ",
+    faculty: "Высшая ИТ-школа",
+    faculty_code: "ИТШ",
     department: "Программное обеспечение ЭВМ и информационные технологии",
-    department_code: "ИУ7",
+    department_code: "ИТ7",
   )
 
   #titlepage.body()[
