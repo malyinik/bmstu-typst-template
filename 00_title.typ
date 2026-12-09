@@ -2,10 +2,10 @@
 
 #titlepage.create[
   #titlepage.header(
-    faculty: "Информатика и системы управления",
-    faculty_code: "ИУ",
+    faculty: "Высшая ИТ-школа",
+    faculty_code: "ИТШ",
     department: "Программное обеспечение ЭВМ и информационные технологии",
-    department_code: "ИУ7",
+    department_code: "ИТ7",
   )
 
   #titlepage.body()[
