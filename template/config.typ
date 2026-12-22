@@ -41,8 +41,12 @@
     font: (font_name, "New Computer Modern"),
     lang: "ru",
     size: 14pt,
+    // Для Times New Roman фиксирует верхнюю границу строки по его современному cap-height (1356 / 2048 em), чтобы интерлиньяж не зависел от вертикальных метрик старого пакета msttcorefonts в Linux CI.
+    top-edge: if lower(font_name) == "times new roman" { 0.662109375em } else { "cap-height" },
     overhang: false,
   )
+  show raw: set text(top-edge: "cap-height")
+  show math.equation: set text(top-edge: "cap-height")
 
   /**
    * Настройка абзацев
@@ -58,7 +62,7 @@
     spacing: 1em,
     justification-limits: (
       // Трекинг только растягивает строку, потому что сжимающий трекинг сужает и межсловный промежуток.
-      // Пробел в PDF заменён сдвигом, и PyMuPDF (через него текст читает CI кафедры) склеивает слова, если промежуток уже 0,15 кегля.
+      // В запасном режиме замены пробела сдвигом PyMuPDF склеивает слова, если промежуток уже 0,15 кегля.
       // Стандартное сжатие пробела до 2/3 вместе с отрицательным трекингом опускало промежуток ниже этого порога.
       tracking: (min: 0em, max: 0.01em),
     ),
