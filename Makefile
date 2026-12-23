@@ -1,3 +1,8 @@
+# Параметры для формирования имён файлов в цели dist.
+GROUP ?= ИУ7-51Б
+STUDENT ?= Иванов-Иван
+SUBJECT ?= КГ
+
 REPORT_SOURCES := $(wildcard report/*.typ report/*.yml report/template/* report/template/images/* report/images/* report/listings/* report/data/* report/tools/*.py)
 SLIDES_SOURCES := $(wildcard slides/*.typ slides/images/*)
 PYTHON ?= python3
@@ -9,10 +14,14 @@ TYPST_FLAGS ?= --ignore-system-fonts --font-path "$(CI_FONTS_DIR)"
 endif
 TYPST_FLAGS ?=
 
-.PHONY: all report slides
+.PHONY: all report slides dist
 all: release/report.pdf release/slides.pdf
 report: release/report.pdf
 slides: release/slides.pdf
+dist: release/report.pdf release/slides.pdf
+	mkdir -p dist
+	cp release/report.pdf "dist/$(GROUP)-$(STUDENT)-КуР-$(SUBJECT)-РПЗ.pdf"
+	cp release/slides.pdf "dist/$(GROUP)-$(STUDENT)-КуР-$(SUBJECT)-През.pdf"
 
 release/report.pdf: $(REPORT_SOURCES)
 	mkdir -p release
