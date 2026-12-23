@@ -1,5 +1,3 @@
-#import "@preview/lilaq:0.5.0" as lq
-
 = Исследовательская часть
 
 #text(
@@ -17,7 +15,7 @@
 
 == #lorem(5)
 
-Результаты замеров приведены в @tbl:benchmark-data[таблице] и на @fig:benchmark[рисунке], графики построены библиотекой Lilaq~@lilaq.
+Результаты замеров приведены в @tbl:benchmark-data[таблице] и на @fig:benchmark[рисунке], графики построены библиотекой Matplotlib~@matplotlib.
 
 #let data_1 = csv("data/1.csv")
 #let data_2 = csv("data/2.csv")
@@ -46,50 +44,8 @@
   )<tbl:benchmark-data>
 ]
 
-#let plot_thickness = 1.5pt
-#let plot_mark_size = 5pt
-#let stroke_1 = stroke(dash: "dashed", thickness: plot_thickness)
-#let stroke_2 = stroke(dash: (10pt, 10pt), thickness: plot_thickness)
-
 #figure(
-  lq.diagram(
-    width: 100%,
-    height: 40%,
-    xlabel: [Подпись оси $X$],
-    ylabel: [Подпись оси $Y$],
-    legend: (position: left + top),
-
-    let (x, y) = lq.load-txt(read("data/1.csv")),
-    lq.plot(
-      x,
-      y,
-      mark: "o",
-      mark-size: plot_mark_size,
-      label: [График 1],
-      smooth: true,
-      stroke: stroke_1,
-    ),
-    (x, y) = lq.load-txt(read("data/2.csv")),
-    lq.plot(
-      x,
-      y,
-      mark: "v",
-      mark-size: plot_mark_size,
-      label: [График 2],
-      smooth: true,
-      stroke: stroke_2,
-    ),
-    (x, y) = lq.load-txt(read("data/3.csv")),
-    lq.plot(
-      x,
-      y,
-      mark: "s",
-      mark-size: plot_mark_size,
-      label: [График 3],
-      smooth: true,
-      stroke: plot_thickness,
-    ),
-  ),
+  image("images/benchmark.svg", width: 100%),
   caption: [#lorem(21)],
 )<fig:benchmark>
 

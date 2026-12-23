@@ -9,10 +9,10 @@ veretennikov2015:
   date: 2015
   page-total: 140
   language: ru
-lilaq:
+matplotlib:
   type: web
-  title: "Lilaq. Advanced data visualization in Typst"
+  title: "Matplotlib. Visualization with Python"
   url:
-    value: "https://lilaq.org/"
-    date: 2025-09-25
+    value: "https://matplotlib.org/"
+    date: 2026-10-10
   language: en
