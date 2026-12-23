@@ -1,17 +1,19 @@
 # Шаблон для курсовых работ (РПЗ)
 
+Исходники отчёта лежат в `report/`, а собранный файл попадает в `release/report.pdf`.
+
 Установка в папку с курсовой работой:
 
 - Linux/MacOS
   ```bash
-  git clone --depth 1 -b subject/coursework https://github.com/malyinik/bmstu-typst-template.git report/ && \
-  cd report && \
+  git clone --depth 1 -b subject/coursework https://github.com/malyinik/bmstu-typst-template.git coursework/ && \
+  cd coursework && \
   rm -rf .git README.md
   ```
 - Windows
   ```powershell
-  git clone --depth 1 -b subject/coursework https://github.com/malyinik/bmstu-typst-template.git report/;
-  if ($?) { cd report; rm -Recurse -Force .git, README.md }
+  git clone --depth 1 -b subject/coursework https://github.com/malyinik/bmstu-typst-template.git coursework/;
+  if ($?) { cd coursework; rm -Recurse -Force .git, README.md }
   ```
 
 Сборка PDF:
@@ -20,10 +22,10 @@
 make
 ```
 
-Для сборки нужен `python3` без сторонних пакетов. После Typst файл PDF дорабатывают два скрипта на стандартной библиотеке Python:
+Для сборки нужен `python3` без сторонних пакетов. После Typst файл отчёта дорабатывают два скрипта на стандартной библиотеке Python:
 
-- `tools/fix-pdf-spaces.py` переназначает пробелы в таблице `ToUnicode` на `U+00A0` и оборачивает их глифы в `ActualText` с `U+0020`, чтобы документ принимала программа предварительной проверки TestVkr и при этом не склеивались слова при извлечении текста;
-- `tools/optimize-pdf-images.py` заново сжимает растровые картинки без потерь, чтобы проверка `check-gs-pdfs` кафедрального CI не требовала дополнительного сжатия.
+- `report/tools/fix-pdf-spaces.py` переназначает пробелы в таблице `ToUnicode` на `U+00A0` и оборачивает их глифы в `ActualText` с `U+0020`, чтобы документ принимала программа предварительной проверки TestVkr и при этом не склеивались слова при извлечении текста;
+- `report/tools/optimize-pdf-images.py` заново сжимает растровые картинки без потерь, чтобы проверка `check-gs-pdfs` кафедрального CI не требовала дополнительного сжатия.
 
 Ghostscript в сборке не используется. После него TestVkr перестаёт распознавать в PDF из Typst титульный лист и структуру документа, а сжимать после Typst ему почти нечего. Файл после Ghostscript выходит даже больше исходного.
 

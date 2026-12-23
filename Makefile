@@ -1,8 +1,9 @@
-SOURCES := $(wildcard *.typ *.yml template/* images/* listings/* data/*)
+REPORT_SOURCES := $(wildcard report/*.typ report/*.yml report/template/* report/template/images/* report/images/* report/listings/* report/data/* report/tools/*.py)
 PYTHON ?= python3
 
-report.pdf: $(SOURCES)
-	typst compile --no-pdf-tags --pdf-standard 1.4 report.typ report.typst.pdf
-	$(PYTHON) tools/fix-pdf-spaces.py report.typst.pdf report.spaces.pdf
-	$(PYTHON) tools/optimize-pdf-images.py report.spaces.pdf report.pdf
-	rm report.typst.pdf report.spaces.pdf
+release/report.pdf: $(REPORT_SOURCES)
+	mkdir -p release
+	typst compile --no-pdf-tags --pdf-standard 1.4 report/report.typ release/report.typst.pdf
+	$(PYTHON) report/tools/fix-pdf-spaces.py release/report.typst.pdf release/report.spaces.pdf
+	$(PYTHON) report/tools/optimize-pdf-images.py release/report.spaces.pdf $@
+	rm release/report.typst.pdf release/report.spaces.pdf
