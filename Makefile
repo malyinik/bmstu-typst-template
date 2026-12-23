@@ -5,3 +5,7 @@ TYPST_FLAGS ?= --ignore-system-fonts --font-path "$(CI_FONTS_DIR)"
 endif
 
 include iu7-nir-student.mk
+
+.PHONY: report slides
+report: release/report.pdf
+slides: release/slides.pdf
